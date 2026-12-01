@@ -1,11 +1,17 @@
-<div align="center">
+🚀 VeloDocs Suite
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+VeloDocs Suite adalah platform Engineering Information Delivery System berbasis OpenBIM (IFC) yang dirancang untuk menjembatani kesenjangan komunikasi antara model visual 3D dengan dokumen gambar teknis/konstruksi resmi (PDF Drawing) secara offline-first, cepat, dan aman.
 
-  <h1>Built with AI Studio</h2>
+🎯 Latar Belakang Masalah (Why VeloDocs?)
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+Proyek ini lahir untuk menyelesaikan dua hambatan utama di lapangan konstruksi dan manajemen proyek:
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+Hambatan Kontraktor / Aplikator: Banyak tim lapangan hanya berpatokan pada model visual 3D (seperti SketchUp atau model LOD 300) dan enggan menelusuri detail teknis pada dokumen PDF. Hal ini sering memicu pertanyaan berulang, kesalahan fabrikasi, dan rework.
 
-</div>
+Hambatan Perwakilan Owner: Kesulitan atau keengganan menavigasi ribuan lembar gambar kerja 2D teknis sering membuat owner meminta rapat berulang kali hanya untuk meminta tim konsultan membacakan/menjelaskan isi gambar, yang menyita waktu produktif engineering.
+
+💡 Filosofi Produk
+
+Model 3D = Visual Navigator: Berperan murni sebagai peta navigasi visual 3D yang ringan dan intuitif (1-klik menuju dokumen).
+
+Dokumen PDF = Construction Document: Tetap menjadi dokumen teknis resmi/kontraktual (LOD 350–400) yang fleksibel untuk dibuka, dicetak, atau dibagikan secara lokal.

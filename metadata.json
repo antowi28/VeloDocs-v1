@@ -1,0 +1,6 @@
+{
+  "name": "VeloDocs Suite",
+  "description": "Offline-first BIM 3D & PDF deliverable suite with ISO 19650 manifest generation, strict integrity verification, split-screen 3D-to-PDF linking, and PDF markup with 3D viewport capture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

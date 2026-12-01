@@ -732,16 +732,26 @@ export const Viewport3D = forwardRef<Viewport3DHandle, Viewport3DProps>(
                 ? 0xa78bfa
                 : 0x38bdf8;
 
-          const pts = axis.points.map((pt) => {
-            const vx = pt[0] * scale + ox;
-            let vy = pt[1] * scale + oy;
-            const vz = pt[2] * scale + oz;
-            // Clamp far eccentric Z=0 survey grids onto ground datum plane so grid remains visible
-            if (vy < -3.5 || vy > maxY + 3.5) {
-              vy = -0.78;
-            }
-            return new THREE.Vector3(vx, vy, vz);
-          });
+          const pts = axis.points
+            .filter(
+              (pt) =>
+                Array.isArray(pt) &&
+                pt.length >= 3 &&
+                Number.isFinite(pt[0]) &&
+                Number.isFinite(pt[1]) &&
+                Number.isFinite(pt[2])
+            )
+            .map((pt) => {
+              const vx = pt[0] * scale + ox;
+              let vy = pt[1] * scale + oy;
+              const vz = pt[2] * scale + oz;
+              // Clamp far eccentric Z=0 survey grids onto ground datum plane so grid remains visible
+              if (vy < -3.5 || vy > maxY + 3.5) {
+                vy = -0.78;
+              }
+              return new THREE.Vector3(vx, vy, vz);
+            });
+          if (pts.length < 2) continue;
 
           const first = pts[0];
           const second = pts[1];
@@ -1075,75 +1085,83 @@ export const Viewport3D = forwardRef<Viewport3DHandle, Viewport3DProps>(
           if (cancelled) return;
           const copy = new Uint8Array(modelFile.bytes.byteLength);
           copy.set(modelFile.bytes);
-          loader.parse(
-            copy.buffer,
-            '',
-            (gltf) => {
-              if (cancelled) {
-                gltf.scene.traverse((obj) => {
-                  if ((obj as THREE.Mesh).isMesh) {
-                    const m = obj as THREE.Mesh;
-                    m.geometry?.dispose();
-                    if (Array.isArray(m.material)) m.material.forEach((mt) => mt.dispose());
-                    else m.material?.dispose();
-                  }
-                });
-                return;
-              }
-              const model = gltf.scene;
-              normalizeModelGroup(model);
-
-              const taggedGroups = new Map<string, THREE.Object3D>();
-              model.traverse((child) => {
-                const eid = child.userData?.elementId;
-                if (typeof eid === 'string' && eid.length > 0 && !taggedGroups.has(eid)) {
-                  taggedGroups.set(eid, child);
+          try {
+            loader.parse(
+              copy.buffer,
+              '',
+              (gltf) => {
+                if (cancelled) {
+                  gltf.scene.traverse((obj) => {
+                    if ((obj as THREE.Mesh).isMesh) {
+                      const m = obj as THREE.Mesh;
+                      m.geometry?.dispose();
+                      if (Array.isArray(m.material)) m.material.forEach((mt) => mt.dispose());
+                      else m.material?.dispose();
+                    }
+                  });
+                  return;
                 }
-              });
+                const model = gltf.scene;
+                normalizeModelGroup(model);
 
-              if (taggedGroups.size > 0) {
-                taggedGroups.forEach((grp, eid) => {
-                  const matchedEl = elements.find((e) => e.id === eid);
-                  if (!grp.userData.level) {
-                    grp.userData.level = matchedEl?.level || 'L01';
-                  }
-                  if (!grp.userData.discipline) {
-                    grp.userData.discipline = matchedEl?.discipline || 'AR';
-                  }
-                  cloneMaterialsPerGroup(grp);
-                  eng.elementGroups.set(eid, grp);
-                });
-              } else {
-                let meshIdx = 0;
+                const taggedGroups = new Map<string, THREE.Object3D>();
                 model.traverse((child) => {
-                  if ((child as THREE.Mesh).isMesh) {
-                    const matchedEl = elements[meshIdx % Math.max(elements.length, 1)];
-                    const eid = matchedEl ? matchedEl.id : child.name || `GLB-${meshIdx}`;
-                    child.userData.elementId = eid;
-                    child.userData.level = matchedEl?.level || 'L01';
-                    child.userData.discipline = matchedEl?.discipline || 'AR';
-                    cloneMaterialsPerGroup(child);
-                    eng.elementGroups.set(eid, child);
-                    meshIdx++;
+                  const eid = child.userData?.elementId;
+                  if (typeof eid === 'string' && eid.length > 0 && !taggedGroups.has(eid)) {
+                    taggedGroups.set(eid, child);
                   }
                 });
+
+                if (taggedGroups.size > 0) {
+                  taggedGroups.forEach((grp, eid) => {
+                    const matchedEl = elements.find((e) => e.id === eid);
+                    if (!grp.userData.level) {
+                      grp.userData.level = matchedEl?.level || 'L01';
+                    }
+                    if (!grp.userData.discipline) {
+                      grp.userData.discipline = matchedEl?.discipline || 'AR';
+                    }
+                    cloneMaterialsPerGroup(grp);
+                    eng.elementGroups.set(eid, grp);
+                  });
+                } else {
+                  let meshIdx = 0;
+                  model.traverse((child) => {
+                    if ((child as THREE.Mesh).isMesh) {
+                      const matchedEl = elements[meshIdx % Math.max(elements.length, 1)];
+                      const eid = matchedEl ? matchedEl.id : child.name || `GLB-${meshIdx}`;
+                      child.userData.elementId = eid;
+                      child.userData.level = matchedEl?.level || 'L01';
+                      child.userData.discipline = matchedEl?.discipline || 'AR';
+                      cloneMaterialsPerGroup(child);
+                      eng.elementGroups.set(eid, child);
+                      meshIdx++;
+                    }
+                  });
+                }
+                eng.bimRoot.add(model);
+                frameImmediately();
+                eng.applyVisibility();
+                eng.updateHighlights();
+                eng.rebuildGridOverlay();
+                eng.rebuildBboxOverlay();
+                eng.requestRender();
+                setIsLoadingModel(false);
+              },
+              () => {
+                if (cancelled) return;
+                setModelLoadError('Gagal mem-parsing berkas 3D GLB/GLTF.');
+                setIsLoadingModel(false);
+                eng.requestRender();
               }
-              eng.bimRoot.add(model);
-              frameImmediately();
-              eng.applyVisibility();
-              eng.updateHighlights();
-              eng.rebuildGridOverlay();
-              eng.rebuildBboxOverlay();
-              eng.requestRender();
-              setIsLoadingModel(false);
-            },
-            () => {
-              if (cancelled) return;
+            );
+          } catch {
+            if (!cancelled) {
               setModelLoadError('Gagal mem-parsing berkas 3D GLB/GLTF.');
               setIsLoadingModel(false);
               eng.requestRender();
             }
-          );
+          }
         })();
       } else {
         setIsLoadingModel(false);

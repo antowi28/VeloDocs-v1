@@ -480,6 +480,8 @@ export const ManifestGenerator: React.FC<ManifestGeneratorProps> = ({
     onChangeRules([]);
     setLastHtmlInfo(null);
     setExportError(null);
+    setPendingRulesTemplate(null);
+    setRulesTemplateNotice(null);
     if (projectName === DEMO_PROJECT_NAME) {
       setProjectName('Proyek Deliverable BIM');
     }
@@ -677,6 +679,15 @@ export const ManifestGenerator: React.FC<ManifestGeneratorProps> = ({
 
   const handleAddRule = () => {
     if (!newRuleName.trim() || !newRulePattern.trim()) return;
+    try {
+      new RegExp(newRulePattern.trim(), 'i');
+    } catch {
+      setRulesTemplateNotice({
+        type: 'error',
+        message: `Pola RegEx "${newRulePattern.trim()}" tidak valid. Periksa tanda kurung atau karakter khusus.`,
+      });
+      return;
+    }
     const targetIfcClasses = newRuleIfcClass !== 'ALL' ? [newRuleIfcClass] : undefined;
     const targetZone = newRuleZone.trim() && newRuleZone !== 'ALL' ? newRuleZone.trim().toUpperCase() : undefined;
 

@@ -20,6 +20,38 @@ function dataUrlToUint8Array(dataUrl: string): Uint8Array {
   return bytes;
 }
 
+function sanitizeWinAnsiText(input: string): string {
+  const replaced = input
+    .replace(/\r\n|\r|\n/g, ' ')
+    .replace(/→/g, '->')
+    .replace(/←/g, '<-')
+    .replace(/↔/g, '<->')
+    .replace(/≥/g, '>=')
+    .replace(/≤/g, '<=')
+    .replace(/≠/g, '!=')
+    .replace(/±/g, '+/-')
+    .replace(/×/g, 'x')
+    .replace(/÷/g, '/')
+    .replace(/㎡/g, 'm2')
+    .replace(/㎥/g, 'm3')
+    .replace(/[✓✔]/g, '[OK]')
+    .replace(/[✗✘]/g, '[X]')
+    .replace(/•/g, '*')
+    .replace(/[—–]/g, '-')
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/…/g, '...');
+
+  let out = '';
+  for (let i = 0; i < replaced.length; i++) {
+    const code = replaced.charCodeAt(i);
+    if ((code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff)) {
+      out += replaced[i];
+    }
+  }
+  return out.trim();
+}
+
 /**
  * Burns VeloDocs+ annotations (lines, arrows, rectangles, revision clouds, freehand ink, text notes,
  * and embedded 3D Viewport Capture images) directly into the original PDF bytes using pdf-lib.
@@ -29,9 +61,13 @@ export async function exportAnnotatedPdfBytes(
   annotations: AnnotationItem[]
 ): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.load(originalPdfBytes);
+  const pages = pdfDoc.getPages();
+  if (pages.length === 0) {
+    return pdfDoc.save();
+  }
+
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const pages = pdfDoc.getPages();
 
   for (const ann of annotations) {
     const pageIndex = Math.max(0, Math.min(pages.length - 1, ann.page - 1));
@@ -40,6 +76,7 @@ export async function exportAnnotatedPdfBytes(
     const color = hexToRgbColor(ann.color);
 
     if (ann.kind === 'line' || ann.kind === 'arrow') {
+      if (![ann.x1, ann.y1, ann.x2, ann.y2].every(Number.isFinite)) continue;
       const startX = ann.x1 * width;
       const startY = (1 - ann.y1) * height;
       const endX = ann.x2 * width;
@@ -75,6 +112,9 @@ export async function exportAnnotatedPdfBytes(
         });
       }
     } else if (ann.kind === 'rect' || ann.kind === 'cloud') {
+      if (![ann.x, ann.y, ann.w, ann.h].every(Number.isFinite) || ann.w <= 0 || ann.h <= 0) {
+        continue;
+      }
       const rx = ann.x * width;
       const ry = (1 - (ann.y + ann.h)) * height;
       const rw = ann.w * width;
@@ -89,9 +129,11 @@ export async function exportAnnotatedPdfBytes(
         borderDashArray: ann.kind === 'cloud' ? [6, 4] : undefined,
       });
     } else if (ann.kind === 'freehand') {
+      if (!ann.points || ann.points.length < 2) continue;
       for (let i = 1; i < ann.points.length; i++) {
         const p0 = ann.points[i - 1];
         const p1 = ann.points[i];
+        if (![p0.x, p0.y, p1.x, p1.y].every(Number.isFinite)) continue;
         page.drawLine({
           start: { x: p0.x * width, y: (1 - p0.y) * height },
           end: { x: p1.x * width, y: (1 - p1.y) * height },
@@ -100,11 +142,13 @@ export async function exportAnnotatedPdfBytes(
         });
       }
     } else if (ann.kind === 'text') {
+      if (![ann.x, ann.y].every(Number.isFinite)) continue;
       const tx = ann.x * width;
       const ty = (1 - ann.y) * height;
       const fontSize = Math.max(10, ann.fontSize);
-      const label = ann.text || 'Note';
-      const approxW = Math.min(width - tx - 16, Math.max(80, label.length * fontSize * 0.56 + 14));
+      const label = sanitizeWinAnsiText(ann.text || 'Note') || 'Note';
+      const maxAvailW = Math.max(24, width - tx - 16);
+      const approxW = Math.min(maxAvailW, Math.max(80, label.length * fontSize * 0.56 + 14));
       page.drawRectangle({
         x: tx - 4,
         y: ty - 6,
@@ -123,7 +167,11 @@ export async function exportAnnotatedPdfBytes(
       });
     } else if (ann.kind === 'capture3d') {
       try {
+        if (![ann.x, ann.y, ann.w, ann.h].every(Number.isFinite) || ann.w <= 0 || ann.h <= 0) {
+          continue;
+        }
         const pngBytes = dataUrlToUint8Array(ann.dataUrl);
+        if (pngBytes.byteLength === 0) continue;
         const pngImage = await pdfDoc.embedPng(pngBytes);
         const ix = ann.x * width;
         const iw = ann.w * width;
@@ -146,7 +194,10 @@ export async function exportAnnotatedPdfBytes(
           width: iw,
           height: ih,
         });
-        page.drawText(ann.caption || '3D BIM Viewport Capture', {
+        const caption =
+          sanitizeWinAnsiText(ann.caption || '3D BIM Viewport Capture') ||
+          '3D BIM Viewport Capture';
+        page.drawText(caption, {
           x: ix + 2,
           y: iy - 12,
           size: 7.5,

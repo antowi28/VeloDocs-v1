@@ -179,6 +179,7 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
 
     if (!activeFileEntry || activeFileEntry.bytes.byteLength === 0) {
       setLoadedPdf(null);
+      setIsRenderingPage(false);
       setNumPages(1);
       setPageNumber(1);
       return;
@@ -208,7 +209,12 @@ export const PdfWorkspace: React.FC<PdfWorkspaceProps> = ({
         });
         const proxy = await loadingTask.promise;
         if (cancelled) {
-          proxy.cleanup().catch(() => {});
+          const destroyable = proxy as pdfjsLib.PDFDocumentProxy & { destroy?: () => Promise<void> };
+          if (typeof destroyable.destroy === 'function') {
+            destroyable.destroy().catch(() => {});
+          } else {
+            proxy.cleanup().catch(() => {});
+          }
           return;
         }
 

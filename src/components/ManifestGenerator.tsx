@@ -8,6 +8,7 @@ import {
   Play,
   Plus,
   RefreshCw,
+  Save,
   Scissors,
   SlidersHorizontal,
   Trash2,
@@ -31,6 +32,9 @@ import { extractIfcModelData, IfcStoreyInfo } from '../utils/ifcLoader';
 import {
   exportDeliverableZipDual,
   exportMonolithHtmlDual,
+  isTauriRuntime,
+  openTextFileNative,
+  saveBinaryFileDual,
 } from '../utils/platformExport';
 import {
   autoMapDocumentsToElements,
@@ -46,6 +50,11 @@ import {
   computeEffectiveModelBBox,
   formatSectionSummaryLabel,
 } from '../utils/sectionMapper';
+import {
+  mergeRulesLists,
+  parseRulesTemplateJson,
+  serializeRulesTemplate,
+} from '../utils/rulesTemplate';
 import {
   SAMPLE_BIM_ELEMENTS,
   SAMPLE_GRID_AXES,
@@ -240,6 +249,16 @@ export const ManifestGenerator: React.FC<ManifestGeneratorProps> = ({
   const [isBuildingHtml, setIsBuildingHtml] = useState(false);
   const [isPackagingZip, setIsPackagingZip] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [rulesTemplateNotice, setRulesTemplateNotice] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [pendingRulesTemplate, setPendingRulesTemplate] = useState<{
+    fileName: string;
+    templateName: string;
+    rules: MappingRule[];
+    skippedCount: number;
+  } | null>(null);
   const [lastHtmlInfo, setLastHtmlInfo] = useState<{
     fileName: string;
     htmlBytes: number;
@@ -251,6 +270,7 @@ export const ManifestGenerator: React.FC<ManifestGeneratorProps> = ({
 
   const modelInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
+  const rulesTemplateInputRef = useRef<HTMLInputElement | null>(null);
   const parsedModelRef = useRef<LoadedFileEntry | null>(
     !folderResetPending &&
       initialIfcFile &&
@@ -710,7 +730,120 @@ export const ManifestGenerator: React.FC<ManifestGeneratorProps> = ({
     onChangeRules(nextRules);
     setNewRuleName('');
     setNewRulePattern('');
+    setRulesTemplateNotice(null);
     runAutoMapping(pdfFiles, modelElements, nextRules, useIso19650);
+  };
+
+  const handleSaveRulesTemplate = async () => {
+    if (rules.length === 0) return;
+    setRulesTemplateNotice(null);
+    try {
+      const jsonText = serializeRulesTemplate(rules, {
+        templateName: `Template Aturan ${projectCode || 'Perusahaan'}`,
+        companyCode: projectCode || undefined,
+      });
+      const bytes = new TextEncoder().encode(jsonText);
+      const defaultFileName = `${projectCode || 'VLD'}_Template_Aturan_RegEx.json`;
+      const res = await saveBinaryFileDual({
+        defaultFileName,
+        mimeType: 'application/json;charset=utf-8',
+        dialogTitle: 'Simpan Template Aturan RegEx Perusahaan (.json)',
+        filters: [{ name: 'Template Aturan VeloDocs (JSON)', extensions: ['json'] }],
+        bytes,
+      });
+      if (!res.saved) return;
+      setRulesTemplateNotice({
+        type: 'success',
+        message: `Template perusahaan disimpan (${rules.length} aturan) ke "${res.path || defaultFileName}".`,
+      });
+    } catch (err) {
+      setRulesTemplateNotice({
+        type: 'error',
+        message:
+          err instanceof Error ? err.message : 'Gagal menyimpan template aturan RegEx.',
+      });
+    }
+  };
+
+  const processLoadedRulesTemplate = (jsonText: string, fileName: string) => {
+    try {
+      const parsed = parseRulesTemplateJson(jsonText, fileName);
+      if (rules.length === 0) {
+        onChangeRules(parsed.rules);
+        if (pdfFiles.length > 0) {
+          runAutoMapping(pdfFiles, modelElements, parsed.rules, useIso19650);
+        }
+        const skippedSuffix =
+          parsed.skippedCount > 0 ? ` (${parsed.skippedCount} entri tidak valid dilewati)` : '';
+        setRulesTemplateNotice({
+          type: 'success',
+          message: `Template "${parsed.templateName}" dimuat (${parsed.rules.length} aturan)${skippedSuffix}${pdfFiles.length > 0 ? ' dan langsung dipetakan ke PDF.' : '.'}`,
+        });
+        setPendingRulesTemplate(null);
+      } else {
+        setRulesTemplateNotice(null);
+        setPendingRulesTemplate({
+          fileName,
+          templateName: parsed.templateName,
+          rules: parsed.rules,
+          skippedCount: parsed.skippedCount,
+        });
+      }
+    } catch (err) {
+      setPendingRulesTemplate(null);
+      setRulesTemplateNotice({
+        type: 'error',
+        message:
+          err instanceof Error ? err.message : 'Gagal membaca file template aturan RegEx.',
+      });
+    }
+  };
+
+  const handleLoadRulesTemplateClick = async () => {
+    setRulesTemplateNotice(null);
+    if (isTauriRuntime()) {
+      try {
+        const res = await openTextFileNative({
+          dialogTitle: 'Muat Template Aturan RegEx Perusahaan (.json)',
+          filters: [{ name: 'Template Aturan VeloDocs (JSON)', extensions: ['json'] }],
+        });
+        if (res.cancelled || res.text === undefined) return;
+        processLoadedRulesTemplate(res.text, res.name || 'Template.json');
+      } catch (err) {
+        setRulesTemplateNotice({
+          type: 'error',
+          message:
+            err instanceof Error ? err.message : 'Gagal membuka file template aturan RegEx.',
+        });
+      }
+      return;
+    }
+    rulesTemplateInputRef.current?.click();
+  };
+
+  const handleApplyPendingRulesTemplate = (mode: 'replace' | 'merge') => {
+    if (!pendingRulesTemplate) return;
+    let nextRules: MappingRule[];
+    let summaryText: string;
+
+    if (mode === 'replace') {
+      nextRules = pendingRulesTemplate.rules;
+      summaryText = `Template "${pendingRulesTemplate.templateName}" diterapkan (${nextRules.length} aturan menggantikan aturan lama).`;
+    } else {
+      const merged = mergeRulesLists(rules, pendingRulesTemplate.rules);
+      nextRules = merged.merged;
+      summaryText = `Template "${pendingRulesTemplate.templateName}" digabungkan (+${merged.addedCount} baru, ${merged.updatedCount} diperbarui · total ${nextRules.length} aturan).`;
+    }
+
+    onChangeRules(nextRules);
+    if (pdfFiles.length > 0) {
+      runAutoMapping(pdfFiles, modelElements, nextRules, useIso19650);
+    }
+    setPendingRulesTemplate(null);
+    setRulesTemplateNotice({
+      type: 'success',
+      message: summaryText,
+    });
   };
 
   const toggleElementLink = (docId: string, elementId: string) => {
@@ -1329,10 +1462,109 @@ export const ManifestGenerator: React.FC<ManifestGeneratorProps> = ({
                 Aturan Kata Kunci & RegEx Otomatis
               </h2>
               <p className="text-xs text-slate-500">
-                Dipakai untuk memetakan nama file non-ISO atau memperkaya relasi elemen 3D secara otomatis.
+                Dipakai untuk memetakan nama file non-ISO atau memperkaya relasi elemen 3D secara otomatis. Simpan atau muat sebagai template perusahaan (.json).
               </p>
             </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <input
+                ref={rulesTemplateInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  try {
+                    const text = await file.text();
+                    processLoadedRulesTemplate(text, file.name);
+                  } catch (err) {
+                    setRulesTemplateNotice({
+                      type: 'error',
+                      message:
+                        err instanceof Error
+                          ? err.message
+                          : 'Gagal membaca file template JSON.',
+                    });
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={handleLoadRulesTemplateClick}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 text-xs font-semibold transition-colors whitespace-nowrap"
+                title="Muat file template aturan kata kunci & RegEx perusahaan (.json)"
+              >
+                <FolderOpen className="w-3.5 h-3.5 text-slate-700" />
+                <span>Muat Template (.json)</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveRulesTemplate}
+                disabled={rules.length === 0}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black hover:bg-neutral-800 disabled:opacity-40 text-xs font-semibold text-white transition-colors whitespace-nowrap"
+                title="Simpan daftar aturan saat ini sebagai file template perusahaan (.json)"
+              >
+                <Save className="w-3.5 h-3.5 text-white" />
+                <span>Simpan Template (.json)</span>
+              </button>
+            </div>
           </div>
+
+          {pendingRulesTemplate && (
+            <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs flex flex-wrap items-center justify-between gap-3">
+              <div className="text-blue-950">
+                Template <strong className="font-semibold">"{pendingRulesTemplate.templateName}"</strong>{' '}
+                ({pendingRulesTemplate.rules.length} aturan
+                {pendingRulesTemplate.skippedCount > 0
+                  ? `, ${pendingRulesTemplate.skippedCount} dilewati`
+                  : ''}
+                ) siap dimuat. Pilih cara penerapan terhadap {rules.length} aturan yang sudah ada:
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleApplyPendingRulesTemplate('replace')}
+                  className="px-3 py-1 rounded-md bg-black hover:bg-neutral-800 text-white font-semibold"
+                >
+                  Ganti Semua
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleApplyPendingRulesTemplate('merge')}
+                  className="px-3 py-1 rounded-md bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 font-semibold"
+                >
+                  Gabungkan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingRulesTemplate(null)}
+                  className="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 font-medium"
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
+          )}
+
+          {rulesTemplateNotice && (
+            <div
+              className={`px-3 py-2 rounded-lg border text-xs flex items-center justify-between gap-2 ${
+                rulesTemplateNotice.type === 'error'
+                  ? 'bg-red-50 border-red-200 text-red-800'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              }`}
+            >
+              <span>{rulesTemplateNotice.message}</span>
+              <button
+                type="button"
+                onClick={() => setRulesTemplateNotice(null)}
+                className="text-[11px] font-semibold underline shrink-0"
+              >
+                Tutup
+              </button>
+            </div>
+          )}
 
           {rules.length === 0 ? (
             <div className="p-4 rounded-lg border border-dashed border-slate-200 bg-slate-50 text-center text-xs text-slate-500">

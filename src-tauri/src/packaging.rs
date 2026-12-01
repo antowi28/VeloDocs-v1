@@ -450,6 +450,16 @@ pub fn write_binary_file_b64(path: String, data_base64: String) -> Result<WriteF
 }
 
 #[tauri::command]
+pub fn read_text_file_native(path: String) -> Result<String, String> {
+    let target = PathBuf::from(path.trim());
+    if target.as_os_str().is_empty() {
+        return Err("Path file sumber kosong.".to_string());
+    }
+    fs::read_to_string(&target)
+        .map_err(|e| format!("Gagal membaca file '{}': {e}", target.display()))
+}
+
+#[tauri::command]
 pub fn scan_package_folder(root_dir: String) -> Result<Vec<NativeScannedFile>, String> {
     let root = PathBuf::from(root_dir.trim());
     if !root.is_dir() {

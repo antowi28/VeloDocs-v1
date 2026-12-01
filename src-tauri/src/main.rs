@@ -9,6 +9,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             packaging::ensure_output_directory,
             packaging::write_binary_file_b64,
+            packaging::read_text_file_native,
             packaging::scan_package_folder,
             packaging::export_monolith_html_native,
             packaging::export_deliverable_zip_native,

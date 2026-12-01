@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { open as tauriOpenDialog, save as tauriSaveDialog } from '@tauri-apps/plugin-dialog';
-import { writeFile as tauriWriteFile } from '@tauri-apps/plugin-fs';
+import { readTextFile as tauriReadTextFile, writeFile as tauriWriteFile } from '@tauri-apps/plugin-fs';
 import { LoadedFileEntry, ManifestV1 } from '../types/velodocs';
 import { computeSha256Hex, mapWithConcurrency } from './integrity';
 import {
@@ -163,6 +163,32 @@ export async function scanPackageFolderNative(rootDir: string): Promise<LoadedFi
       sha256: item.sha256 || undefined,
     } satisfies LoadedFileEntry;
   });
+}
+
+export async function openTextFileNative(options: {
+  dialogTitle: string;
+  filters: SaveDialogFilter[];
+}): Promise<{ cancelled: boolean; path?: string; name?: string; text?: string }> {
+  if (!isTauriRuntime()) {
+    return { cancelled: true };
+  }
+  const selected = await tauriOpenDialog({
+    directory: false,
+    multiple: false,
+    title: options.dialogTitle,
+    filters: options.filters,
+  });
+  if (typeof selected !== 'string' || !selected.trim()) {
+    return { cancelled: true };
+  }
+  const fileName = selected.split(/[\\/]/).pop() || selected;
+  try {
+    const text = await tauriReadTextFile(selected);
+    return { cancelled: false, path: selected, name: fileName, text };
+  } catch {
+    const text = await invoke<string>('read_text_file_native', { path: selected });
+    return { cancelled: false, path: selected, name: fileName, text };
+  }
 }
 
 export async function saveBinaryFileDual(options: {

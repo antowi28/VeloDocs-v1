@@ -2,11 +2,11 @@
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![OpenBIM](https://img.shields.io/badge/Standard-OpenBIM%20%7C%20IFC-00A86B.svg)
-![Offline First](https://img.shields.io/badge/Architecture-Monolithic%20HTML%20%7C%20Offline--First-orange.svg)
+![Offline First](https://img.shields.io/badge/Architecture-Monolithic%203D%20HTML%20%7C%20Offline--First-orange.svg)
 
 **VeloDocs Suite** adalah platform *Engineering Information Delivery System* berbasis **OpenBIM (IFC)** yang dirancang untuk menjembatani kesenjangan komunikasi antara model visual 3D dengan dokumen gambar teknis/konstruksi resmi (*PDF Drawing*) secara **offline-first**, cepat, dan aman.
 
-Dengan arsitektur **Single Generator Application**, VeloDocs Suite mengemas model 3D interaktif dan seluruh paket dokumen gambar kerja PDF ke dalam **satu file aplikasi HTML monolitis** yang mandiri (*self-contained*). Penerima paket (Owner maupun Kontraktor) tidak perlu lagi menginstal aplikasi CAD/BIM, tidak perlu mengunggah ulang model 3D, dan tidak perlu repot membuka file PDF secara terpisah—cukup klik dua kali file HTML tersebut di peramban (*browser*) manapun.
+Dengan arsitektur **Single Generator Application**, VeloDocs Suite mengonversi model IFC menjadi **GLB terkompresi** yang disematkan langsung (*embedded*) ke dalam **satu file aplikasi HTML monolitis** lengkap dengan *3D viewer*, daftar isi gambar, dan *PDF viewer*/anotasi terintegrasi—sementara **file PDF gambar teknis tetap tersedia utuh** sebagai berkas pendamping resmi dalam paket pengiriman. Penerima paket (Owner maupun Kontraktor) tidak perlu lagi menginstal aplikasi CAD/BIM atau memuat ulang file 3D secara terpisah; cukup buka file HTML tersebut di peramban (*browser*) manapun untuk menavigasi model 3D yang langsung terhubung ke lembar PDF terkait.
 
 ---
 
@@ -22,23 +22,23 @@ Proyek ini lahir untuk menyelesaikan dua hambatan utama di lapangan konstruksi d
 ## 💡 Filosofi Produk
 
 * **Model 3D = Visual Navigator:** Berperan murni sebagai peta navigasi visual 3D yang ringan dan intuitif (**1-klik menuju dokumen** teknis terkait).
-* **Dokumen PDF = Construction Document:** Tetap menjadi dokumen teknis resmi/kontraktual (LOD 350–400) yang terintegrasi langsung dengan daftar isi cerdas, *built-in PDF viewer*, dan alat anotasi di dalam satu paket.
-* **Zero-Friction Delivery:** Satu file tunggal (*Monolithic HTML*) untuk distribusi proyek—bebas ketergantungan server, aman dari kebocoran data cloud, dan dapat dibuka selamanya secara lokal.
+* **Dokumen PDF = Construction Document:** Tetap dipertahankan sebagai berkas PDF resmi/kontraktual (LOD 350–400) yang fleksibel untuk dibuka langsung, dicetak, maupun diakses melalui *built-in PDF viewer* dan alat anotasi di dalam aplikasi.
+* **Lightweight & Zero-Friction Delivery:** Model 3D dikompresi ke format GLB dan ditanam langsung di dalam satu file HTML monolitis—bebas ketergantungan server, aman dari kebocoran data cloud, dan dapat dibuka secara lokal kapan saja.
 
 ---
 
 ## ✨ Fitur Utama
 
 ### 🛠️ Untuk Konsultan / BIM Coordinator (Generator App)
-* **Unified Package Generator:** Menggabungkan model 3D (IFC / GLB terkompresi) dan bundel gambar kerja PDF menjadi satu berkas `.html` tunggal siap kirim.
-* **Interactive 3D-to-2D Linking:** Menautkan elemen/zona pada model 3D langsung ke nomor lembar gambar teknis PDF spesifik.
-* **Structured Drawing Index:** Menyusun daftar isi gambar kerja (*Drawing Register*) terstruktur berdasarkan disiplin ilmu (Arsitektur, Struktur, MEP, Sipil) agar mudah dicari.
+* **IFC-to-GLB Embedded Generator:** Mengonversi model OpenBIM (`.ifc`) menjadi model 3D **GLB terkompresi** dan menyematkannya langsung ke dalam satu file `.html` monolitis siap kirim, sementara berkas PDF gambar kerja tetap tersusun rapi sebagai file terpisah di dalam folder paket.
+* **Interactive 3D-to-2D Linking:** Menautkan elemen atau zona pada model 3D langsung ke file dan nomor lembar gambar teknis PDF spesifik.
+* **Structured Drawing Index:** Menyusun daftar isi gambar kerja (*Drawing Register*) terstruktur berdasarkan disiplin ilmu (Arsitektur, Struktur, MEP, Sipil) agar mudah ditelusuri.
 
 ### 👷 Untuk Owner & Kontraktor (Monolithic HTML Viewer)
-* **All-in-One Self-Contained File:** Cukup buka satu file HTML di browser (Chrome, Edge, Firefox, Safari) tanpa perlu *load* file model 3D atau PDF eksternal secara terpisah.
-* **3D Visual Navigation:** Eksplorasi bangunan secara interaktif (orbit, pan, zoom, isolasi elemen) dan klik komponen untuk langsung membuka lembar gambar kerjanya.
-* **Built-in PDF Viewer & Smart TOC:** Membaca gambar teknis resolusi tinggi lengkap dengan navigasi Daftar Isi PDF yang terintegrasi di layar yang sama.
-* **Interactive PDF Annotation:** Memberikan catatan, *markup*, atau penandaan langsung pada dokumen PDF saat melakukan tinjauan lapangan maupun rapat koordinasi (*design review*).
+* **No Separate 3D File Loading:** Model 3D sudah tertanam di dalam file HTML—cukup buka di browser (Chrome, Edge, Firefox, Safari) tanpa perlu mengunggah atau memuat file `.ifc`/`.glb` secara manual.
+* **3D Visual Navigation:** Eksplorasi bangunan secara interaktif (orbit, pan, zoom, isolasi elemen) dan klik komponen untuk langsung membuka dokumen PDF terkait.
+* **Built-in PDF Viewer & Smart TOC:** Membaca berkas gambar teknis PDF lengkap dengan navigasi Daftar Isi di layar yang sama, sekaligus tetap memiliki akses langsung ke file PDF aslinya untuk kebutuhan cetak (*plotting*).
+* **Interactive PDF Annotation:** Memberikan catatan, *markup*, atau penandaan pada dokumen PDF saat melakukan tinjauan lapangan maupun rapat koordinasi (*design review*).
 * **100% Offline-First:** Berjalan mulus di area proyek dengan koneksi internet terbatas atau tanpa internet sama sekali.
 
 ---
@@ -46,20 +46,23 @@ Proyek ini lahir untuk menyelesaikan dua hambatan utama di lapangan konstruksi d
 ## 🔄 Alur Kerja (Workflow)
 
 ```text
-[Model BIM (IFC / GLB)]  +  [Bundel Gambar Kerja (PDF)]
-                        │
-                        ▼
-         ┌─────────────────────────────┐
-         │   VeloDocs Suite Generator  │
-         │ (Linking 3D ↔ PDF + Index)  │
-         └──────────────┬──────────────┘
-                        │  Export
-                        ▼
-        📦 Paket_Proyek_VeloDocs.html
-        (Single Monolithic HTML File)
+[Model BIM (.IFC)]  +  [File Gambar Kerja (.PDF)]
+         │                         │
+         ▼                         │ (Tetap sebagai file PDF terpisah)
+┌─────────────────────────┐        │
+│ VeloDocs Suite Generator│        │
+│ • Convert IFC → GLB     │        │
+│ • Embed GLB ke HTML     │        │
+│ • Link 3D ↔ File PDF    │        │
+└────────────┬────────────┘        │
+             │ Export              │
+             ▼                     ▼
+      📦 Berkas zip Paket Pengiriman Proyek
+      ├── VeloDocs_Viewer.html  (Berisi Embedded 3D GLB + Viewer + TOC)
+      └── Drawings/             (Berkas Resmi Gambar Kerja .PDF)
                         │
         ┌───────────────┴───────────────┐
         ▼                               ▼
  [Perwakilan Owner]            [Tim Kontraktor]
   • Klik 3D → Lihat PDF         • Navigasi Daftar Isi
-  • Review & Anotasi            • Cek Detail LOD 350-400
+  • Review & Anotasi            • Cetak / Buka PDF Asli (LOD 350-400)

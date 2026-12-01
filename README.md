@@ -43,6 +43,9 @@ Proyek ini lahir untuk menyelesaikan dua hambatan utama di lapangan konstruksi d
 
 ---
 
+Unduh di sini https://github.com/antowi28/VeloDocs-v1/releases/tag/v0.1.0-beta
+https://github.com/antowi28/VeloDocs-v1/releases/download/v0.1.0-beta/VeloDocs.Suite_0.1.0_x64-setup.exe
+
 ## 🔄 Alur Kerja (Workflow)
 
 ```text

@@ -73,7 +73,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs pt-1">
               <div className="p-2.5 rounded-lg bg-white border border-slate-200">
                 <div className="text-slate-500">Versi Aplikasi</div>
-                <div className="font-mono font-semibold text-slate-900 mt-0.5">0.1.0</div>
+                <div className="font-mono font-semibold text-slate-900 mt-0.5">0.1.1</div>
               </div>
               <div className="p-2.5 rounded-lg bg-white border border-slate-200">
                 <div className="text-slate-500">Dikembangkan oleh</div>

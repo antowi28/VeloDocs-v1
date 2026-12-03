@@ -40,7 +40,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
                 Tentang VeloDocs
               </h2>
               <p className="text-xs font-mono font-semibold text-blue-700 mt-0.5">
-                Versi 0.1.0
+                Versi 0.1.1
               </p>
             </div>
           </div>

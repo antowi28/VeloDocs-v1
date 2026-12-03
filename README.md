@@ -36,7 +36,7 @@ Proyek ini lahir untuk menyelesaikan dua hambatan utama di lapangan konstruksi d
 
 ### 👷 Untuk Owner & Kontraktor (Monolithic HTML Viewer)
 * **No Separate 3D File Loading:** Model 3D sudah tertanam di dalam file HTML—cukup buka di browser (Chrome, Edge, Firefox, Safari) tanpa perlu mengunggah atau memuat file `.ifc`/`.glb` secara manual.
-* **3D Visual Navigation:** Eksplorasi bangunan secara interaktif (orbit, pan, zoom, isolasi elemen) dan klik komponen untuk langsung membuka dokumen PDF terkait.
+* **3D Visual Navigation:** Eksplorasi bangunan secara interaktif (orbit, pan, zoom, isolasi elemen) dan klik komponen untuk langsung membuka daftar dokumen PDF terkait kemudian bisa membuka dokumen pdf tanpa berpindah aplikasi.
 * **Built-in PDF Viewer & Smart TOC:** Membaca berkas gambar teknis PDF lengkap dengan navigasi Daftar Isi di layar yang sama, sekaligus tetap memiliki akses langsung ke file PDF aslinya untuk kebutuhan cetak (*plotting*).
 * **Interactive PDF Annotation:** Memberikan catatan, *markup*, atau penandaan pada dokumen PDF saat melakukan tinjauan lapangan maupun rapat koordinasi (*design review*).
 * **100% Offline-First:** Berjalan mulus di area proyek dengan koneksi internet terbatas atau tanpa internet sama sekali.

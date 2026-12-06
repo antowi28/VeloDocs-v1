@@ -1526,66 +1526,81 @@ export const Viewport3D = forwardRef<Viewport3DHandle, Viewport3DProps>(
 
             {dockExpanded && (
               <div className="bg-slate-950/95 border border-slate-700/80 rounded-xl px-4 py-2.5 shadow-xl flex flex-wrap items-center gap-4 text-xs text-slate-200">
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Layers className="w-3.5 h-3.5 text-blue-400 mr-0.5 shrink-0" />
-                  <span className="font-medium text-slate-300 whitespace-nowrap mr-1">
-                    Level
-                  </span>
-                  {availableLevels.map((lvl) => {
-                    const visible = activeLevels.has(lvl);
-                    return (
+                <details className="relative shrink-0">
+                  <summary className="inline-flex list-none cursor-pointer items-center gap-1.5 rounded border border-slate-700 bg-black px-2.5 py-1 text-xs text-slate-200 transition-colors hover:bg-neutral-800 [&::-webkit-details-marker]:hidden">
+                    <Layers className="w-3.5 h-3.5 text-blue-400" />
+                    <span>Level ({activeLevels.size}/{availableLevels.length})</span>
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                  </summary>
+                  <div className="absolute bottom-full left-0 z-30 mb-1 flex max-h-60 min-w-36 flex-col gap-1 overflow-y-auto rounded-lg border border-slate-700 bg-slate-950 p-2 shadow-xl">
+                    {availableLevels.map((lvl) => {
+                      const visible = activeLevels.has(lvl);
+                      return (
+                        <button
+                          key={lvl}
+                          type="button"
+                          onClick={() => toggleLevel(lvl)}
+                          title={
+                            visible
+                              ? `Sembunyikan elemen ${lvl}`
+                              : `Tampilkan elemen ${lvl}`
+                          }
+                          className={`w-full rounded border px-2 py-1 text-left font-mono text-xs transition-colors ${
+                            visible
+                              ? 'border-white/60 bg-black font-medium text-white'
+                              : 'border-neutral-800 bg-neutral-900 text-white/45 line-through hover:text-white'
+                          }`}
+                        >
+                          {lvl}
+                        </button>
+                      );
+                    })}
+                    {activeLevels.size < availableLevels.length && (
                       <button
-                        key={lvl}
                         type="button"
-                        onClick={() => toggleLevel(lvl)}
-                        title={
-                          visible
-                            ? `Sembunyikan elemen ${lvl}`
-                            : `Tampilkan elemen ${lvl}`
-                        }
-                        className={`px-2 py-1 rounded font-mono text-xs border transition-colors whitespace-nowrap shrink-0 ${
-                          visible
-                            ? 'bg-black text-white border-white/60 font-medium'
-                            : 'bg-neutral-900 text-white/45 border-neutral-800 line-through hover:text-white'
-                        }`}
+                        onClick={showAllLevels}
+                        className="w-full whitespace-nowrap rounded border border-neutral-700 bg-black px-2 py-1 text-left text-xs font-medium text-white transition-colors hover:bg-neutral-800"
                       >
-                        {lvl}
+                        Semua
                       </button>
-                    );
-                  })}
-                  {activeLevels.size < availableLevels.length && (
-                    <button
-                      type="button"
-                      onClick={showAllLevels}
-                      className="px-2 py-1 rounded text-xs font-medium bg-black hover:bg-neutral-800 border border-neutral-700 text-white transition-colors whitespace-nowrap shrink-0"
-                    >
-                      Semua
-                    </button>
-                  )}
-                </div>
+                    )}
+                  </div>
+                </details>
 
                 <div className="h-5 w-px bg-slate-800 hidden sm:block" />
 
-                <div className="flex items-center gap-1 shrink-0">
-                  <Eye className="w-3.5 h-3.5 text-slate-400 mr-1 shrink-0" />
-                  {(['AR', 'ST', 'ME', 'EL'] as DisciplineCode[]).map((disc) => {
-                    const active = activeDisciplines.has(disc);
-                    return (
-                      <button
-                        key={disc}
-                        type="button"
-                        onClick={() => toggleDiscipline(disc)}
-                        className={`px-2 py-1 rounded font-mono text-xs border transition-colors whitespace-nowrap shrink-0 ${
-                          active
-                            ? 'bg-black text-white border-white/60 font-medium'
-                            : 'bg-neutral-900 text-white/45 border-neutral-800 hover:text-white'
-                        }`}
-                      >
-                        {disc}
-                      </button>
-                    );
-                  })}
-                </div>
+                <details className="relative shrink-0">
+                  <summary className="inline-flex list-none cursor-pointer items-center gap-1.5 rounded border border-slate-700 bg-black px-2.5 py-1 text-xs text-slate-200 transition-colors hover:bg-neutral-800 [&::-webkit-details-marker]:hidden">
+                    <Eye className="w-3.5 h-3.5 text-slate-400" />
+                    <span>
+                      Disiplin (
+                      {(['AR', 'ST', 'ME', 'EL'] as DisciplineCode[]).filter((disc) =>
+                        activeDisciplines.has(disc)
+                      ).length}
+                      /4)
+                    </span>
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                  </summary>
+                  <div className="absolute bottom-full left-0 z-30 mb-1 flex min-w-36 flex-col gap-1 rounded-lg border border-slate-700 bg-slate-950 p-2 shadow-xl">
+                    {(['AR', 'ST', 'ME', 'EL'] as DisciplineCode[]).map((disc) => {
+                      const active = activeDisciplines.has(disc);
+                      return (
+                        <button
+                          key={disc}
+                          type="button"
+                          onClick={() => toggleDiscipline(disc)}
+                          className={`w-full rounded border px-2 py-1 text-left font-mono text-xs transition-colors ${
+                            active
+                              ? 'border-white/60 bg-black font-medium text-white'
+                              : 'border-neutral-800 bg-neutral-900 text-white/45 hover:text-white'
+                          }`}
+                        >
+                          {disc}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </details>
 
                 <div className="h-5 w-px bg-slate-800 hidden sm:block" />
 
